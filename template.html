@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src blob:; connect-src 'self' blob: data:; worker-src blob:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050d21">
+<meta name="description" content="从晨曦到星夜，点亮雪山下的 3D 圣诞树，听着音乐翻看照片，放一朵烟花，留下一张圣诞明信片。照片在本机处理，可制作明信片。">
+<title>Starlit Noël · 会转动的 3D 照片圣诞树</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23ffdc8b' d='m16 1 4 10 11 1-8 7 2 11-9-6-9 6 2-11-8-7 11-1z'/%3E%3C/svg%3E">
+<style>/* style */</style>
+</head>
+<body>
+<div id="safe-measure" aria-hidden="true"></div>
+<canvas id="sky" aria-hidden="true"></canvas>
+<div id="aurora" aria-hidden="true"></div>
+<canvas id="peaks" class="winter" aria-hidden="true"></canvas>
+<canvas id="shore" class="winter" aria-hidden="true"></canvas>
+<canvas id="banks" class="winter" aria-hidden="true"></canvas>
+<div id="meteor" aria-hidden="true"></div>
+<canvas id="scene" aria-label="3D 粒子圣诞树，可拖动旋转和滚轮缩放"></canvas>
+<header>
+  <button class="brand" id="sky-picker" aria-haspopup="dialog" aria-controls="guide" title="雪山时光">
+    <svg width="38" height="46" viewBox="0 0 40 48" fill="none" aria-hidden="true">
+      <path fill="currentColor" d="m20 0 1.9 4.9 5.2.4-4 3.4 1.2 5.1-4.3-2.9-4.4 2.9 1.2-5.1-4-3.4 5.3-.4z"/>
+      <path d="M19 14C7 24 8 25 25 19S17 25 9 31c-4 3-1 4 7 1l15-5c8-3 2 3-6 6S5 40 4 42c8 1 24-5 32-5m-16 5v4" stroke-width="1.9" stroke-linecap="round"/>
+      <circle cx="6" cy="22" r="1.4" fill="currentColor"/><circle cx="33" cy="14" r="1.6" fill="currentColor"/><circle cx="35" cy="43" r="1" fill="currentColor"/>
+    </svg>
+    <span><em lang="fr">Starlit Noël</em><small id="sky-current"></small></span>
+  </button>
+  <nav aria-label="场景工具">
+    <details id="album-tools">
+      <summary aria-label="相册工具" title="相册工具">
+        <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="9" cy="10" r="1.5"/><path d="m4 18 5-4 3 2 4-5 5 6"/></svg>
+        <span>相册</span>
+      </summary>
+      <div class="album-options">
+        <button id="upload" title="选照片，只在本机显示">选我的照片</button>
+        <button id="samples" title="切换回九张 AI 生成的冬日样片">看示例照片</button>
+        <button id="empty-tree">只看圣诞树</button>
+        <small>照片只在本机显示<br>刷新恢复示例</small>
+      </div>
+    </details>
+    <input type="file" id="file-input" accept="image/png,image/jpeg,image/webp,image/avif,image/gif" multiple hidden>
+    <button id="music" aria-pressed="false" aria-label="播放音乐" title="播放音乐">
+      <svg viewBox="0 0 24 24"><path d="M9 18V6l11-2.5v12M9 9.5 20 7"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="17" cy="15.5" rx="3" ry="2.5"/></svg>
+    </button>
+    <button id="help" aria-label="操作指南" title="操作指南">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4c.3-3.3 5.4-3.3 5.4 0 0 2-3 2.1-3 4.4M12 17h.01" stroke-width="2"/></svg>
+    </button>
+    <button id="full" aria-label="全屏" title="全屏">
+      <svg viewBox="0 0 24 24"><path id="full-icon" d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg>
+    </button>
+  </nav>
+</header>
+<button id="restore-tools" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 14 6-6 6 6"/></svg>显示工具</button>
+<main>
+  <div id="welcome">
+    <h1 lang="en"><span>Merry</span> <span>Christmas</span>
+      <svg viewBox="0 0 300 163" aria-hidden="true">
+        <path d="M30 50q6.2-.6 7-9 .8 8.4 7 9-6.2.6-7 9-.8-8.4-7-9M49 35q3.5-.5 4-5 .5 4.5 4 5-3.5.5-4 5-.5-4.5-4-5M261 46q7-.4 8-10 1 9.6 8 10-7 .4-8 10-1-9.6-8-10M249 31q3.6-.4 4-5 .4 4.6 4 5-3.6.4-4 5-.4-4.6-4-5" fill="currentColor" stroke="none"/>
+      </svg>
+    </h1>
+    <div class="ornament" aria-hidden="true"><i></i><svg viewBox="0 0 32 26"><path d="M16 1v24M5.6 7l20.8 12m0-12L5.6 19M12.7 4 16 7l3.3-3M12.7 22l3.3-3 3.3 3M6.7 11l4.1-1L10 6M22 20l-.8-4 4.1-1M6.7 15l4.1 1-.8 4M22 6l-.8 4 4.1 1"/></svg><i></i></div>
+    <button id="christmas-time" aria-live="off"></button>
+    <div id="activation">
+     <div class="tree-actions">
+      <button id="show" aria-label="回忆放映" title="播放音乐和照片">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path id="show-icon" d="M6 4 20 12 6 20Z" fill="currentColor"/></svg>
+        <span>回忆放映</span>
+        <i aria-hidden="true"></i>
+      </button>
+      <button id="camera" aria-label="开启手势互动" title="开启手势互动" aria-pressed="false">
+        <svg viewBox="0 0 24 24"><rect x="2" y="5.5" width="13.5" height="13" rx="3"/><path d="m15.5 10 5.1-3.3c.7-.4 1.4-.1 1.4.8v9c0 .9-.7 1.2-1.4.8L15.5 14z"/></svg>
+        <span>开启手势互动</span>
+      </button>
+      <button id="postcard" aria-haspopup="dialog" title="制作纪念明信片">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2.5"/><path d="M13 7v10M16 8h3v3h-3zM5 11h5M5 14h3"/></svg>
+        <span>明信片</span>
+      </button>
+     </div>
+      <div id="tips"><span id="album-hint">冬日样片 · 点「相册」换上你的照片</span><span id="explore">双击天空放烟花 · 连点三次树顶星星</span><span id="privacy">摄像头画面仅在本机处理</span></div>
+    </div>
+  </div>
+  <div id="themes" role="group" aria-label="圣诞树配色">
+    <button title="冰蓝流金" aria-label="冰蓝流金" aria-pressed="true" style="--hue:#518aed;--glint:#ffe1a7"></button>
+    <button title="经典红绿" aria-label="经典红绿" aria-pressed="false" style="--hue:#168c6c;--glint:#fa665a"></button>
+    <button title="粉紫星梦" aria-label="粉紫星梦" aria-pressed="false" style="--hue:#a172e6;--glint:#ffaad4"></button>
+  </div>
+  <aside id="preview" hidden>
+    <div id="monitor"><video id="webcam" playsinline muted></video><canvas id="skeleton" width="640" height="480"></canvas></div>
+    <button id="hide-video" title="隐藏取景画面" aria-label="隐藏取景画面"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+    <span id="tracking" role="status">请举起一只手</span>
+  </aside>
+  <div id="gestures" role="group" aria-label="手势指南，也可以直接点击">
+    <button data-action="TREE" aria-pressed="true" title="点击聚合成树并恢复全景">
+      <svg viewBox="0 0 40 40"><path d="M7 19V12a3 3 0 0 1 6 0v5M13 13V9a3 3 0 0 1 6 0v8M19 10a3 3 0 0 1 6 0v7M25 13a3 3 0 0 1 6 0v9q0 5-4 8v5H13v-4l-5-5a6 6 0 0 1-1-4v-1q0-3 3-3h8q3 0 3 2.5T18 23h-4q5 1 5 5M21 18q2 2 4-1 4 3 6-1"/></svg>
+      <span>握拳<small>聚合成树</small></span><b>聚合</b>
+    </button>
+    <button data-action="SCATTER" aria-pressed="false" title="张开手掌，或点击散开粒子">
+      <svg viewBox="0 0 40 40"><path d="M12 22V10a2.5 2.5 0 0 1 5 0v8-12a2.5 2.5 0 0 1 5 0v12V8a2.5 2.5 0 0 1 5 0v11-7a2.5 2.5 0 0 1 5 0v11q0 6-5 9v3H15v-3L5 20q-1.5-2.2.5-3.6c1.4-1 2.6-.2 3.6 1.2L12 22Zm1 0q6 .5 7 5"/></svg>
+      <span>张开手掌<small>粒子散开</small></span><b>星河</b>
+    </button>
+    <button data-action="TURN" title="左右移动手掌，或点击旋转">
+      <svg viewBox="0 0 40 40"><path d="M9 20H2l3-3m-3 3 3 3m26-3h7l-3-3m3 3-3 3M15 24V9a2.3 2.3 0 0 1 4.6 0v9-2a2.3 2.3 0 0 1 4.6 0v3a2.3 2.3 0 0 1 4.5 0v4c0 3.8-1.5 6.4-3.8 8v4h-11v-4l-5.6-6.4q-1.2-2 .6-3.4c1-.8 2.1-.6 3.3.4Z"/></svg>
+      <span>左右移动<small>旋转视角</small></span><b>旋转</b>
+    </button>
+    <button data-action="FOCUS" aria-pressed="false" title="拇指与食指捏合，或点击查看照片">
+      <svg viewBox="0 0 40 40"><path d="M16 32q-5-2-8-7l-2-4c-1-2 1-4 3-3l6 3-3-3a6 6 0 0 1-1-7l2-4c1-1.8 4-1 4 1l-1 5 2 2V7a2.5 2.5 0 0 1 5 0v9-5a2.3 2.3 0 0 1 4.6 0v7-3a2.3 2.3 0 0 1 4.6 0v8c0 4-2.2 7.5-5.1 9v3H16v-3Z"/><path d="M5 7 7 9M3 13h3M7 3l2 2"/></svg>
+      <span>双指捏合<small>放大照片</small></span><b>看照片</b>
+    </button>
+  </div>
+  <div id="notice" hidden role="status"></div>
+  <div id="photo-controls" hidden><button id="prev" title="上一张照片">上一张</button><output id="photo-number" aria-live="polite"></output><button id="next" title="下一张照片">下一张</button><button id="return">收回照片</button></div>
+</main>
+<dialog id="guide" aria-labelledby="guide-title">
+  <div class="guide-top">
+    <h2 id="guide-title">圣诞树玩法</h2>
+    <button id="dismiss" aria-label="关闭指南"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></svg></button>
+  </div>
+  <button id="sound-effects" role="switch" aria-checked="true">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></svg>
+    烟花与星星音效
+    <span aria-hidden="true">开</span><i aria-hidden="true"></i>
+  </button>
+  <div class="sky-heading"><strong>雪山时光</strong><span id="daylight-label"></span><span id="daylight-next"></span></div>
+  <div id="daylight" role="group" aria-label="时段场景">
+    <button data-light="auto" aria-pressed="true">自动</button>
+    <button data-light="dawn">晨曦</button>
+    <button data-light="day">晴雪</button>
+    <button data-light="dusk">落日</button>
+    <button data-light="blue">蓝调</button>
+    <button data-light="night">星夜</button>
+  </div>
+  <small class="sky-note">按北京时间自动切换。手动预览仅本次有效，点「自动」或刷新即可恢复。</small>
+  <div class="scene-options">
+    <button id="replay-entry"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v6h6M4.5 10A8 8 0 1 1 6 18"/></svg>重播开场</button>
+    <button id="night" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17 8 5l3 11 5-13 5 14M3 20h18"/></svg><span>点亮极光</span></button>
+  </div>
+  <p>点左上角的时段名称可预览不同雪景。停留片刻，工具会自动隐去。轻点空白处可唤回。拖动时，雪山和松林会随视角移动。</p>
+  <p>照片会跟着圣诞树转动。左右拖动树身，单击照片放大，滑动翻页，点「收回照片」回到树下。点「聚合」恢复全景，点「星河」让照片沿旋臂展开。</p>
+  <p>双击天空或树上的照片放烟花。轻点树顶星星收下祝福，双击听铃声，再点一次，让粉金色的爱心升空。北京时间 12 月 25 日全天，点倒计时的位置可以重播极光烟花秀。</p>
+  <p>点击「回忆放映」听着音乐看一轮照片，可以随时暂停或滑动翻页。右上角音符可单独开启音乐灯光秀。没有照片时会播放三张圣诞贺卡。</p>
+  <p>点击「明信片」留住当前时段的雪景，保存整棵树或选一张照片与树合影。图片在本机生成，分享前请核对画面中的照片。</p>
+  <p>点击相机图标开启手势互动，并允许使用摄像头。在光线充足的地方，让一只手完整出现在取景框里，每个动作停留半秒。</p>
+  <dl>
+    <dt>握拳</dt><dd>将粒子聚成圣诞树，收回放大的照片。</dd>
+    <dt>张开手掌</dt><dd>让照片散成星河。</dd>
+    <dt>左右移动</dt><dd>手向左或向右移动，旋转树或星云。</dd>
+    <dt>双指捏合</dt><dd>拇指与食指相碰，其余三指伸直，放大一张照片。松开后再捏合切换照片。</dd>
+  </dl>
+  <p>也可以点击底部手势，拖动旋转，滚轮或双指缩放。按 T 聚合、S 散开、R 重置视角、H 隐藏或显示界面，Esc 收回照片。</p>
+  <p>「相册 → 选我的照片」可挂上最多 36 张照片。第一次选图会替换全部 AI 样片，后续选图会继续添加。照片只在本机使用，转发网页不会带上你的照片。刷新会恢复样片，切换前可以先保存明信片。摄像头画面仅在本机识别，关闭手势互动即停止取景。</p>
+  <a class="source-link" href="https://github.com/2568473912-creator/starlit-noel" target="_blank" rel="noopener noreferrer">查看开源代码和离线版 ↗</a>
+</dialog>
+<dialog id="card-panel" aria-labelledby="card-title">
+  <div class="card-heading">
+    <h2 id="card-title">纪念明信片</h2>
+    <button id="card-close" aria-label="关闭明信片"><svg viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></svg></button>
+  </div>
+  <div class="card-options" role="group" aria-label="明信片构图">
+    <button id="card-all" aria-pressed="true">整棵树</button>
+    <button id="card-one" aria-pressed="false">单张合影</button>
+  </div>
+  <div id="card-stage">
+    <img id="card-image" alt="明信片预览，可长按保存" hidden>
+    <span id="card-progress" role="status">正在制作明信片…</span>
+  </div>
+  <div id="card-picker" hidden>
+    <button id="card-back">上一张</button>
+    <output id="card-count"></output>
+    <button id="card-forward">下一张</button>
+  </div>
+  <p id="card-message" role="status"></p>
+  <div class="card-buttons">
+    <a id="card-save" download="Starlit-Noel.jpg">保存图片</a>
+    <button id="card-share" hidden>分享图片</button>
+  </div>
+</dialog>
+<noscript>请在浏览器设置中启用 JavaScript 后再打开。</noscript>
+<!-- licenses -->
+<script type="application/octet-stream" id="winter-samples">SAMPLE_JPEG</script>
+<!-- model -->
+<script>/* script */</script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "name": "starlit-noel",
+  "version": "1.6.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "start": "node scripts/serve.mjs",
+    "test": "node --test tests/*.test.js",
+    "build:pages": "node scripts/build.mjs --pages",
+    "start:pages": "node scripts/serve.mjs --pages"
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "0.10.22-rc.20250304",
+    "three": "0.160.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  },
+  "license": "MIT"
+}

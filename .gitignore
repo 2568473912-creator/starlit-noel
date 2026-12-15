@@ -1,0 +1,10 @@
+node_modules/
+dist/
+*.zip
+.env*
+*.local
+*.key
+*.pem
+.cache/
+.DS_Store
+Thumbs.db
